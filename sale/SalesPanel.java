@@ -1,23 +1,35 @@
 package sale;
 
 import customer.*;
+import employee.*;
 import exception.*;
 import product.*;
 import javax.swing.*;
 import java.awt.*;
+import java.io.IOException;
 import java.util.ArrayList;
 
 public class SalesPanel extends JPanel {
     private final CustomerService customers;
     private final JTextField code = new JTextField(12), name = new JTextField(),
             phone = new JTextField(), quantity = new JTextField(), discount = new JTextField("0");
+    private final JLabel points = new JLabel("0");
 
-    public SalesPanel(ProductService products, CustomerService customers) {
+    public SalesPanel(ProductService products, CustomerService customers)
+            throws IOException, InvalidInputException {
         this.customers = customers;
 
         ArrayList<Product> list = new ArrayList<>(products.getAll());
         JComboBox<String> productBox = new JComboBox<>();
         for (Product p : list) productBox.addItem(p.getId() + " - " + p.getName());
+
+        JComboBox<String> staffBox = new JComboBox<>();
+        for (Employee em : new EmployeeService().getAll()) {
+            String[] data = em.toFileString().split(",");
+            staffBox.addItem(data[0] + " - " + data[1]);
+        }
+        JComboBox<String> payment = new JComboBox<>(new String[]{"Cash", "bKash", "Nagad", "Card"});
+        JCheckBox usePoints = new JCheckBox("Use points");
 
         JButton find = new JButton("Find old customer");
         JButton fresh = new JButton("New customer");
@@ -33,13 +45,19 @@ public class SalesPanel extends JPanel {
         form.add(name);
         form.add(new JLabel("Phone"));
         form.add(phone);
+        form.add(new JLabel("Member points"));
+        form.add(points);
         form.add(new JLabel("Product"));
         form.add(productBox);
         form.add(new JLabel("Quantity"));
         form.add(quantity);
         form.add(new JLabel("Discount % (max 10)"));
         form.add(discount);
-        form.add(new JLabel());
+        form.add(new JLabel("Payment"));
+        form.add(payment);
+        form.add(new JLabel("Sold by (staff)"));
+        form.add(staffBox);
+        form.add(usePoints);
         form.add(sell);
         add(form);
 
@@ -56,6 +74,7 @@ public class SalesPanel extends JPanel {
             code.setText(nextCode());
             name.setText("");
             phone.setText("");
+            points.setText("0");
             name.setEditable(true);
             phone.setEditable(true);
         });
@@ -64,6 +83,10 @@ public class SalesPanel extends JPanel {
             try {
                 int index = productBox.getSelectedIndex();
                 if (index < 0) throw new InvalidInputException("Add a product first");
+                if (staffBox.getSelectedIndex() < 0) {
+                    throw new InvalidInputException("Add an employee first");
+                }
+                String staff = ((String) staffBox.getSelectedItem()).split(" - ")[0];
 
                 String id = code.getText().trim();
                 Customer customer = lookup(id);
@@ -82,7 +105,8 @@ public class SalesPanel extends JPanel {
 
                 String invoice = new SaleService().sell(products, list.get(index), customer,
                         Integer.parseInt(quantity.getText().trim()),
-                        Double.parseDouble(discount.getText().trim()));
+                        Double.parseDouble(discount.getText().trim()),
+                        (String) payment.getSelectedItem(), staff, usePoints.isSelected());
                 if (isNew) customers.add(customer);   // saved only after a successful sale
 
                 JTextArea area = new JTextArea(invoice);
@@ -91,6 +115,7 @@ public class SalesPanel extends JPanel {
                 fill(customer);
                 quantity.setText("");
                 discount.setText("0");
+                usePoints.setSelected(false);
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(this, "Quantity and discount must be numbers");
             } catch (Exception ex) {
@@ -119,5 +144,10 @@ public class SalesPanel extends JPanel {
         phone.setText(data[2]);
         name.setEditable(false);
         phone.setEditable(false);
+        try {
+            points.setText(String.valueOf(new SaleService().getPoints(data[0])));
+        } catch (IOException ex) {
+            JOptionPane.showMessageDialog(this, "Could not read points: " + ex.getMessage());
+        }
     }
 }
