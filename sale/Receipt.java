@@ -1,8 +1,5 @@
 package sale;
 
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qrcode.QRCodeWriter;
 import product.*;
 import javax.swing.*;
 import java.awt.*;
@@ -66,7 +63,7 @@ public class Receipt {
                 "--------------------------------",
                 "     Thank you, come again!");
 
-        int width = 320, qrSize = 140;
+        int width = 320, qrSize = 0;
         int height = 40 + lines.size() * 18 + qrSize;
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = image.createGraphics();
@@ -78,14 +75,6 @@ public class Receipt {
         for (String line : lines) {
             g.drawString(line, 32, y);
             y += 18;
-        }
-
-        String code = "TechZone|INV-" + number + "|" + s[4] + "|" + s[0] + "|" + total + " Tk";
-        BitMatrix qr = new QRCodeWriter().encode(code, BarcodeFormat.QR_CODE, qrSize, qrSize);
-        for (int i = 0; i < qrSize; i++) {
-            for (int j = 0; j < qrSize; j++) {
-                if (qr.get(i, j)) image.setRGB((width - qrSize) / 2 + i, y - 10 + j, 0);
-            }
         }
         g.dispose();
         return image;
