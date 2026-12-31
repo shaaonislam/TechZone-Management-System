@@ -19,9 +19,24 @@ public class SalesPanel extends JPanel {
             throws IOException, InvalidInputException {
         this.customers = customers;
 
-        ArrayList<Product> list = new ArrayList<>(products.getAll());
+        ArrayList<Product> list = new ArrayList<>();
+        JComboBox<String> typeBox = new JComboBox<>();
+        for (String t : products.getTypes()) typeBox.addItem(t);
         JComboBox<String> productBox = new JComboBox<>();
-        for (Product p : list) productBox.addItem(p.getId() + " - " + p.getName());
+
+        // show only the products of the selected type
+        Runnable showProducts = () -> {
+            list.clear();
+            productBox.removeAllItems();
+            for (Product p : products.getAll()) {
+                if (p.getType().equals(typeBox.getSelectedItem())) {
+                    list.add(p);
+                    productBox.addItem(p.getId() + " - " + p.getName());
+                }
+            }
+        };
+        typeBox.addActionListener(e -> showProducts.run());
+        showProducts.run();
 
         JComboBox<String> staffBox = new JComboBox<>();
         for (Employee em : new EmployeeService().getAll()) {
@@ -47,6 +62,8 @@ public class SalesPanel extends JPanel {
         form.add(phone);
         form.add(new JLabel("Member points"));
         form.add(points);
+        form.add(new JLabel("Product type"));
+        form.add(typeBox);
         form.add(new JLabel("Product"));
         form.add(productBox);
         form.add(new JLabel("Quantity"));
@@ -82,7 +99,7 @@ public class SalesPanel extends JPanel {
         sell.addActionListener(e -> {
             try {
                 int index = productBox.getSelectedIndex();
-                if (index < 0) throw new InvalidInputException("Add a product first");
+                if (index < 0) throw new InvalidInputException("No product of this type");
                 if (staffBox.getSelectedIndex() < 0) {
                     throw new InvalidInputException("Add an employee first");
                 }
