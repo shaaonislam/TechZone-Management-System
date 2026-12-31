@@ -126,9 +126,7 @@ public class SalesPanel extends JPanel {
                         (String) payment.getSelectedItem(), staff, usePoints.isSelected());
                 if (isNew) customers.add(customer);   // saved only after a successful sale
 
-                JTextArea area = new JTextArea(invoice);
-                area.setEditable(false);
-                JOptionPane.showMessageDialog(this, area, "Invoice", JOptionPane.PLAIN_MESSAGE);
+                Receipt.showLast(this);
                 fill(customer);
                 quantity.setText("");
                 discount.setText("0");

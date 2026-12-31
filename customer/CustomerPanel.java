@@ -2,10 +2,12 @@ package customer;
 
 import exception.InvalidInputException;
 import product.*;
+import sale.Receipt;
 import sale.SaleService;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.ArrayList;
 
 public class CustomerPanel extends JPanel {
     private final CustomerService service;
@@ -15,7 +17,9 @@ public class CustomerPanel extends JPanel {
     private final JTable table = new JTable(model);
     private final DefaultTableModel history = new DefaultTableModel(
             new String[]{"Date", "Product", "Qty", "Discount %", "Total (Tk)"}, 0);
-    private final JLabel spent = new JLabel("Select a customer to see purchase history");
+    private final JLabel spent = new JLabel("Select a customer, then click a purchase for the receipt");
+    // invoice number of each history row
+    private final ArrayList<Integer> invoices = new ArrayList<>();
 
     private interface Action { void run() throws Exception; }
 
@@ -44,6 +48,12 @@ public class CustomerPanel extends JPanel {
 
         JTable historyTable = new JTable(history);
         historyTable.setDefaultEditor(Object.class, null);
+        historyTable.getSelectionModel().addListSelectionListener(e -> {
+            int row = historyTable.getSelectedRow();
+            if (e.getValueIsAdjusting() || row < 0) return;
+            Receipt.show(this, invoices.get(row));
+            historyTable.clearSelection();
+        });
         JScrollPane scroll = new JScrollPane(historyTable);
         scroll.setPreferredSize(new Dimension(0, 180));
         JPanel bottom = new JPanel(new BorderLayout());
@@ -64,10 +74,13 @@ public class CustomerPanel extends JPanel {
 
     private void showHistory(String customerId) {
         history.setRowCount(0);
+        invoices.clear();
         double total = 0;
         try {
             ProductService products = new ProductService();
+            int number = 0;
             for (String line : new SaleService().getAll()) {
+                number++;
                 String[] sale = line.split(",");
                 if (!sale[0].equals(customerId)) continue;
                 String productName = sale[1];
@@ -77,6 +90,7 @@ public class CustomerPanel extends JPanel {
                 String percent = sale.length > 5 ? sale[5] : "0";
                 history.addRow(new Object[]{sale[4], productName, sale[2], percent, sale[3]});
                 total += Double.parseDouble(sale[3]);
+                invoices.add(number);
             }
             spent.setText("Purchases: " + history.getRowCount() + "    Total spent: " + total + " Tk");
         } catch (Exception ex) {
