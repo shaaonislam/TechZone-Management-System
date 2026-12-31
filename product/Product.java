@@ -7,6 +7,7 @@ public abstract class Product {
     private String name;
     private double price;
     private int stock;
+    private double buyPrice;
 
     public Product(String id, String name, double price, int stock) throws InvalidInputException {
         if (id == null || id.isBlank() || id.contains(",")) {
@@ -22,6 +23,12 @@ public abstract class Product {
     public String getName() { return name; }
     public double getPrice() { return price; }
     public int getStock() { return stock; }
+    public double getBuyPrice() { return buyPrice; }
+
+    public void setBuyPrice(double buyPrice) throws InvalidInputException {
+        if (!(buyPrice >= 0)) throw new InvalidInputException("Buying price cannot be negative");
+        this.buyPrice = buyPrice;
+    }
 
     public void setName(String name) throws InvalidInputException {
         if (name == null || name.isBlank() || name.contains(",")) {
@@ -44,6 +51,7 @@ public abstract class Product {
     public abstract int getWarrantyMonths();
 
     public String toFileString() {
-        return String.join(",", getType(), id, name, String.valueOf(price), String.valueOf(stock));
+        return String.join(",", getType(), id, name, String.valueOf(price), String.valueOf(stock),
+                String.valueOf(buyPrice));
     }
 }
